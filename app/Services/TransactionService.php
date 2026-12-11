@@ -68,7 +68,7 @@ class TransactionService implements TransactionServiceInterface
         }
 
         return Product::with(['unit', 'category'])
-            ->where('name', 'LIKE', "%{$query}%")
+            ->whereLike('name', "%{$query}%")
             ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
             ->limit($limit)
             ->get();
@@ -81,8 +81,8 @@ class TransactionService implements TransactionServiceInterface
         if (! empty($filters['search'])) {
             $keyword = $filters['search'];
             $query->where(function ($q) use ($keyword) {
-                $q->where('id', 'like', "%{$keyword}%")
-                    ->orWhereHas('details.product', fn ($pq) => $pq->where('name', 'like', "%{$keyword}%"));
+                $q->whereLike('id', "%{$keyword}%")
+                    ->orWhereHas('details.product', fn ($pq) => $pq->whereLike('name', "%{$keyword}%"));
             });
         }
 

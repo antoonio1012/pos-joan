@@ -31,7 +31,7 @@ class TransactionController extends Controller
         $units = Unit::all();
         $categories = Category::all();
 
-        $query = Product::with(['unit', 'category']);
+        $query = Product::with(['unit', 'category'])->orderBy('id');
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->get('category_id'));
         }

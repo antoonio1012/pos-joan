@@ -15,14 +15,14 @@ class ProductService implements ProductServiceInterface
         $query = Product::with(['supplier', 'unit', 'category']);
 
         if (! empty($filters['search'])) {
-            $query->where('name', 'LIKE', "%{$filters['search']}%");
+            $query->whereLike('name', "%{$filters['search']}%");
         }
 
         if (! empty($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
         }
 
-        return $query->paginate(10);
+        return $query->orderBy('id')->paginate(10);
     }
 
     public function create(array $data): Product

@@ -11,7 +11,7 @@ class UnitController extends Controller
 {
     public function index()
     {
-        $units = Unit::paginate(5);
+        $units = Unit::orderBy('id')->paginate(5);
         return view('unit.unit', compact('units'));
     }
 

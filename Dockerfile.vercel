@@ -1,0 +1,40 @@
+# Image untuk deploy ke Vercel (preset "Container") — FrankenPHP = PHP + web server Caddy.
+# Vercel mem-build file ini dan menjalankannya sebagai Vercel Function.
+# Nama "Dockerfile.vercel" membuat preset Container menang atas deteksi Vite dari package.json.
+#
+# Tes lokal:  docker build -f Dockerfile.vercel -t pos-joan .
+# Migrasi:    docker run --rm -e APP_KEY=... -e DB_URL=... pos-joan php artisan migrate --force
+
+FROM dunglas/frankenphp:1-php8.4-alpine AS base
+WORKDIR /app
+RUN install-php-extensions pdo_pgsql opcache \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+FROM base AS build
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+RUN apk add --no-cache unzip
+# Install dependency dulu supaya layer ini di-cache selama composer.lock tidak berubah.
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader
+COPY . .
+RUN composer dump-autoload --no-dev --optimize \
+    && php artisan route:cache \
+    && php artisan view:cache
+
+FROM base AS runtime
+COPY --from=build /app /app
+COPY Caddyfile /etc/caddy/Caddyfile
+
+# Default non-rahasia. Yang rahasia (APP_KEY, DB_URL) dan APP_URL diisi di
+# Vercel > Settings > Environment Variables, dan menimpa nilai di sini.
+# Config sengaja tidak di-cache saat build karena env baru tersedia saat runtime.
+ENV PORT=80 \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=pgsql \
+    SESSION_DRIVER=database \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync
+
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

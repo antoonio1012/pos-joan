@@ -87,7 +87,7 @@ class DashboardService implements DashboardServiceInterface
     {
         $data = DB::table('transaction_details')
             ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
-            ->selectRaw("DATE_FORMAT(transactions.created_at, '%m') as month, SUM(transaction_details.quantity) as total")
+            ->selectRaw($this->periodExpression('transactions.created_at', '%m').' as month, SUM(transaction_details.quantity) as total')
             ->whereYear('transactions.created_at', $year)
             ->groupBy('month')
             ->pluck('total', 'month')
@@ -185,7 +185,7 @@ class DashboardService implements DashboardServiceInterface
             $endDate = $now->copy()->endOfMonth();
         }
 
-                $data = $query->selectRaw("DATE_FORMAT(created_at, '{$groupFormat}') as period, SUM(total_price) as total")
+        $data = $query->selectRaw($this->periodExpression('created_at', $groupFormat).' as period, SUM(total_price) as total')
             ->whereBetween('created_at', [$startDate, $endDate])
             ->groupBy('period')
             ->orderBy('period')
@@ -293,9 +293,9 @@ class DashboardService implements DashboardServiceInterface
                     ->on('supplier_items.name', '=', 'products.name');
             })
             ->whereBetween('transactions.created_at', [$startDate, $endDate])
-            ->selectRaw("DATE_FORMAT(transactions.created_at, '{$groupFormat}') as period,
+            ->selectRaw($this->periodExpression('transactions.created_at', $groupFormat).' as period,
                          SUM(transaction_details.subtotal) as revenue,
-                         SUM(transaction_details.quantity * COALESCE(supplier_items.price, 0)) as cost")
+                         SUM(transaction_details.quantity * COALESCE(supplier_items.price, 0)) as cost')
             ->groupBy('period')
             ->orderBy('period')
             ->get()
@@ -335,5 +335,19 @@ class DashboardService implements DashboardServiceInterface
             'margin_labels' => $labels,
             'margin_data' => $margin,
         ];
+    }
+
+    /**
+     * Ekspresi SQL untuk memformat kolom tanggal jadi string periode.
+     * $format memakai token gaya MySQL (%Y, %m, %d) supaya kunci hasilnya
+     * sama di semua driver: '2026-12-01', '2026-12', '2026', atau '12'.
+     */
+    private function periodExpression(string $column, string $format): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'pgsql' => "TO_CHAR({$column}, '".strtr($format, ['%Y' => 'YYYY', '%m' => 'MM', '%d' => 'DD'])."')",
+            'sqlite' => "strftime('{$format}', {$column})",
+            default => "DATE_FORMAT({$column}, '{$format}')",
+        };
     }
 }

@@ -10,7 +10,7 @@ class SupplierController extends Controller
     public function index()
     {
         try {
-            $suppliers = Supplier::with('supplierItems')->paginate(10);
+            $suppliers = Supplier::with('supplierItems')->orderBy('id')->paginate(10);
 
             return view('supplier.supplier', compact('suppliers'));
         } catch (\Exception $e) {
