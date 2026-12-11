@@ -22,6 +22,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'role' => 'required|in:admin,karyawan',
+            'password' => 'required|string|min:6',
         ]);
 
         $role = Role::where('name', $request->role)->firstOrFail();
@@ -30,7 +31,7 @@ class UserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'role_id' => $role->id,
-            'password' => 'password',
+            'password' => $request->password,
         ]);
 
         return redirect()->back()->with('success', 'Pengguna berhasil ditambahkan.');

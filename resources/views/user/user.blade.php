@@ -92,7 +92,7 @@
                     </div>
                     <div class="form-group">
                         <label>Password</label>
-                        <input type="password" name="password" id="userPassword" class="form-control" placeholder="Kosongkan jika tidak diubah">
+                        <input type="password" name="password" id="userPassword" class="form-control" placeholder="Minimal 6 karakter" minlength="6" required>
                     </div>
                     <div class="form-group">
                         <label>Role</label>
@@ -119,7 +119,7 @@
         $('#userId').val('');
         $('#userModalTitle').text('Tambah Pengguna');
         $('#userForm').attr('action', '{{ route("users.store") }}');
-        $('#userPassword').attr('placeholder', 'Kosongkan jika tidak diubah');
+        $('#userPassword').attr('placeholder', 'Minimal 6 karakter').prop('required', true);
     });
 
     function editUser(id, name, email, role) {
@@ -129,7 +129,7 @@
         $('#userName').val(name);
         $('#userEmail').val(email);
         $('#userRole').val(role);
-        $('#userPassword').attr('placeholder', 'Kosongkan jika tidak ubah password');
+        $('#userPassword').attr('placeholder', 'Kosongkan jika tidak ubah password').prop('required', false);
         $('#userForm').attr('action', '/users/' + id);
     }
 </script>
